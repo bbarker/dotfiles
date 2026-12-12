@@ -40,13 +40,22 @@
           (final: prev: builtins.removeAttrs (unison-lang.overlay final prev) [ "tree-sitter" ])
           (final: prev: {
             unison-ucm = prev.unison-ucm.overrideAttrs (old: rec {
-              version = "1.5.0";
+              version = "2.0.2";
+              # unison-nix's check greps `ucm version` for "unison version:",
+              # which 2.0 prints as "ucm version:".
+              installCheckPhase = ''
+                export XDG_DATA_HOME="$TMP/.local/share"
+                $out/bin/ucm version | grep -qE '(unison|ucm) version: release/${version}' || \
+                  { echo 1>&2 'ERROR: ucm is not the expected version or does not function properly'; exit 1; }
+                echo 'ls' | PATH="" $out/bin/ucm --codebase-create $TMP > /dev/null || \
+                  { echo 1>&2 'ERROR: could not run ls on a fresh ucm codebase'; exit 1; }
+              '';
               src = let
                 platform = {
-                  aarch64-darwin = { sys = "macos-arm64"; hash = "sha256-Ph1ql4I1qPmJpYTjMuZw7KGMFfEJn88YgfwSa2K9vq4="; };
-                  x86_64-darwin = { sys = "macos-x64"; hash = "sha256-T55TdDTY4WFeBGtCJ8jCenei5t2fFJeK9jhSN//Bi5I="; };
-                  x86_64-linux = { sys = "linux-x64"; hash = "sha256-/LLtYoTh9puhDE6Kgo3WVxDwnPHujLh25zKqnvVmz/Q="; };
-                  aarch64-linux = { sys = "linux-arm64"; hash = "sha256-pL4UQdBAu6vbQB24KUz3aRqT+QIhmSvY59W46frb/04="; };
+                  aarch64-darwin = { sys = "macos-arm64"; hash = "sha256-tBIWTybCuukYensixP4wko5ZBhdXFWLTK5Spa1DPKe4="; };
+                  x86_64-darwin = { sys = "macos-x64"; hash = "sha256-G/OZU3S0v0pT0oEGE3Ll9uobyBznTYlqNnRUpj3oEXQ="; };
+                  x86_64-linux = { sys = "linux-x64"; hash = "sha256-+6xitO85OKNfGOddavJUiDboln7FyRzd8FAvlYFoI/4="; };
+                  aarch64-linux = { sys = "linux-arm64"; hash = "sha256-HuWIP9UjTW51LIBfQ1XWd5wlndDfDDOhCH7kFFlRKtQ="; };
                 }.${final.stdenv.hostPlatform.system};
               in final.fetchurl {
                 url = "https://github.com/unisonweb/unison/releases/download/release/${version}/ucm-${platform.sys}.tar.gz";
