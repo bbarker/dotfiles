@@ -8,8 +8,8 @@
 
 let
   pkgsUnstable = import (fetchTarball {
-    url = "https://github.com/NixOS/nixpkgs/archive/6dadaf4375be35033e1c84395adbd53ff5fded96.tar.gz"; # 2026-11-04, nixpkgs-unstable
-    sha256 = "sha256:1g9sadx7zszll972hlv78675vc5vz2iw8v9jzs4338ccx8gzp48g";
+    url = "https://github.com/NixOS/nixpkgs/archive/1e69be93f90631933f1b6cb823bc985c152d2575.tar.gz"; # 2026-12-17, nixpkgs-unstable
+    sha256 = "sha256:1l2gfhv0j1fcfld8yclkp2qcq177v03li37rljv1gww4gyz4zk0w";
   }) {
     system = "SYSTEM_PLACEHOLDER";
     config.allowUnfree = true;    
@@ -90,6 +90,15 @@ in
     # has no ARM64 build, and Claude Code's fixup phase exceeds the Pi's RAM.
     bloop
     claude-code
+  ] ++ lib.optionals (lib.meta.availableOn stdenv.hostPlatform pkgsUnstable.t3code) [
+    # T3 Code: `t3` CLI/server and `t3code-desktop`. Stable nixpkgs lags far
+    # behind, and x86_64-darwin is unsupported. Codex, gh and git are left to
+    # the user's PATH rather than pinned copies prepended inside the wrapper.
+    (pkgsUnstable.t3code.override {
+      enableCodex = false;
+      enableGitHub = false;
+      enableGit = false;
+    })
   ];
 
   home.file.".local/bin" = {
