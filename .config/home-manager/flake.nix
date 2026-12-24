@@ -10,6 +10,9 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     claude-code.url = "github:sadjow/claude-code-nix";
+    codex-cli-nix.url = "github:sadjow/codex-cli-nix";
+    # Source of Antigravity (agy) and T3 Code. No nixpkgs "follows": it keeps its own pin.
+    llm-agents.url = "github:numtide/llm-agents.nix";
     unison-lang = {
       url = "github:ceedubs/unison-nix";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -25,7 +28,7 @@
     };
   };
 
-  outputs = { nixpkgs, home-manager, claude-code,  unison-lang, nixgl, nixpkgs-nixgl, ... }:
+  outputs = { nixpkgs, home-manager, claude-code, codex-cli-nix, llm-agents, unison-lang, nixgl, nixpkgs-nixgl, ... }:
     let
       system = "SYSTEM_PLACEHOLDER";
       isLinux = builtins.match ".*linux.*" system != null;
@@ -35,6 +38,17 @@
         inherit system;
         overlays = [
           claude-code.overlays.default
+          codex-cli-nix.overlays.default
+          (final: prev: {
+            antigravity-cli =
+              llm-agents.packages.${final.stdenv.hostPlatform.system}.antigravity-cli;
+            # Built with the public T3 Connect settings, which nixpkgs omits.
+            # No bundled agents: it uses the ones on the user's PATH.
+            t3code-connect =
+              llm-agents.packages.${final.stdenv.hostPlatform.system}.t3code.override {
+                providerPackages = [ ];
+              };
+          })
           # Its tree-sitter override passes `extraGrammars`, which nixpkgs 26.05
           # removed; only unison-ucm is used from it.
           (final: prev: builtins.removeAttrs (unison-lang.overlay final prev) [ "tree-sitter" ])

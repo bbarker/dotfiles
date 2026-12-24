@@ -123,7 +123,7 @@ warn_yellow() {
 # Inputs that cut a release almost daily. The checked-in lock deliberately
 # freezes heavy inputs such as nixpkgs, but freezing these too leaves Claude
 # Code weeks behind upstream, so refresh just them on every build.
-FAST_MOVING_INPUTS="claude-code"
+FAST_MOVING_INPUTS="claude-code codex-cli-nix llm-agents"
 
 refresh_fast_moving_inputs() {
     for fast_input in $FAST_MOVING_INPUTS; do

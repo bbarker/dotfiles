@@ -90,10 +90,17 @@ in
     # has no ARM64 build, and Claude Code's fixup phase exceeds the Pi's RAM.
     bloop
     claude-code
-  ] ++ lib.optionals (lib.meta.availableOn stdenv.hostPlatform pkgsUnstable.t3code) [
-    # T3 Code: `t3` CLI/server and `t3code-desktop`. Stable nixpkgs lags far
-    # behind, and x86_64-darwin is unsupported. Codex, gh and git are left to
-    # the user's PATH rather than pinned copies prepended inside the wrapper.
+    codex
+  ] ++ lib.optionals (!builtins.elem stdenv.hostPlatform.system [ "aarch64-linux" "x86_64-darwin" ]) [
+    # agy: no Intel Mac build, and left off the Pi like the tools above.
+    antigravity-cli
+  ] ++ lib.optionals (!builtins.elem stdenv.hostPlatform.system [ "aarch64-linux" "x86_64-darwin" ]) [
+    # T3 Code: `t3` CLI/server and `t3code-desktop`. Compiled locally.
+    t3code-connect
+    t3code-connect.desktop
+  ] ++ lib.optionals (stdenv.hostPlatform.system == "aarch64-linux") [
+    # Too big to compile on the Pi, so it keeps the cached nixpkgs build,
+    # which has no T3 Connect. Codex, gh and git come from the user's PATH.
     (pkgsUnstable.t3code.override {
       enableCodex = false;
       enableGitHub = false;
