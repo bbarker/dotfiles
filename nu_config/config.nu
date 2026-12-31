@@ -856,12 +856,22 @@ $env.config = {
     ]
 }
 
-{ ||
+# direnv: load what a folder's .envrc sets, and take it away again outside. It runs before every prompt, as in bash, so that
+# `direnv allow` and a changed .envrc count at once.
+$env.config.hooks.pre_prompt = $env.config.hooks.pre_prompt | append {||
     if (which direnv | is-empty) {
         return
     }
 
-    direnv export json | from json | default {} | load-env
+    # Where an .envrc isn't allowed, direnv says what to take away and then fails. `lines` keeps what it said.
+    let changes = ^direnv export json | lines | str join | from json | default {} | transpose name value
+    # What direnv takes away is null.
+    hide-env --ignore-errors ...($changes | where value == null | get name)
+    $changes | where value != null | transpose --header-row --as-record | default --empty {} | load-env
+    # It gives PATH as text, and Nushell wants a list.
+    if ($env.PATH | describe) == "string" {
+        $env.PATH = do $env.ENV_CONVERSIONS.PATH.from_string $env.PATH
+    }
 }
 
 source commands.nu
